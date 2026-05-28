@@ -3,11 +3,11 @@
 [![Live Site](https://img.shields.io/badge/live-dr.eamer.dev-blue)](https://dr.eamer.dev/datavis/poems/bioluminescence/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-43,060 glowing organisms mapped across the world's oceans, 1872–2025. Each dot is a recorded sighting of a bioluminescent species — positioned by latitude and longitude, colored by phylum, rendered with a faint glow on a near-black ocean.
+43,060 glowing organisms mapped across the world's oceans, 1872–2025. Each dot is a recorded sighting of a bioluminescent species, positioned by latitude and longitude, colored by phylum, rendered with a faint glow on a near-black ocean.
 
 ## What It Shows
 
-The world map is barely there — a dark grey fill for land. The glowing dots form the geography. Dense clusters mark well-sampled regions: the North Atlantic, Gulf of Mexico, Pacific coast. Sparse areas reflect both where ocean research ships have rarely traveled and where bioluminescence is genuinely uncommon.
+The world map is barely there. A dark grey fill for land. The glowing dots form the geography. Dense clusters mark well-sampled regions: the North Atlantic, Gulf of Mexico, Pacific coast. Sparse areas reflect both where ocean research ships have rarely traveled and where bioluminescence is genuinely uncommon.
 
 Filter by phylum to isolate different types of glow-makers. Hover any dot to see the scientific name, phylum, depth of observation, and year recorded.
 
@@ -29,7 +29,7 @@ Filter by phylum to isolate different types of glow-makers. Hover any dot to see
 - **Click phylum buttons** (bottom left) to show or hide that taxonomic group
 - **Help icon** (top left) shows total observation count and data credit
 - **Fullscreen button** (top right) for a cleaner view
-- Touch-friendly — works without a mouse
+- Touch-friendly, works without a mouse
 
 ## Data
 
@@ -41,7 +41,7 @@ Filter by phylum to isolate different types of glow-makers. Hover any dot to see
 
 ## Technical Notes
 
-Dots are drawn grouped by phylum in a single `beginPath()` call per group for performance across 43,000 points. D3 quadtree handles hover detection — finds the nearest observation within 10px without looping all records on every mouse move. Land polygons come from TopoJSON world data, rendered at minimal opacity so the dots remain the focus.
+Dots are drawn grouped by phylum in a single `beginPath()` call per group for performance across 43,000 points. D3 quadtree handles hover detection, finding the nearest observation within 10px without looping all records on every mouse move. Land polygons come from TopoJSON world data, rendered at minimal opacity so the dots remain the focus.
 
 Background: `#010408`. Dot radius: 1.2px with 4px shadow blur for the glow.
 
