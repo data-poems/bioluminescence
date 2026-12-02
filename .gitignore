@@ -1,5 +1,3 @@
-.claude/
-
 # AI tooling cruft
 .claude/
 CLAUDE.md
@@ -11,3 +9,13 @@ SUGGESTIONS.md
 REPO_AUDIT.md
 *_STATUS.md
 .aider*
+
+# Local files
+.DS_Store
+__pycache__/
+*.py[cod]
+*.swp
+*.swo
+*~
+*.log
+bioluminescence.local.json
