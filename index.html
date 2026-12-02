@@ -7,14 +7,14 @@
     <title>Bioluminescence | Data Poems</title>
 
     <meta property="og:title" content="Bioluminescence | Data Poems">
-    <meta property="og:description" content="43,060 glowing organisms mapped across the world's oceans, 1872-2025.">
+    <meta property="og:description" content="An interactive map of bioluminescent organism observations.">
     <meta property="og:url" content="https://dr.eamer.dev/datavis/poems/bioluminescence/">
     <meta property="og:image" content="https://dr.eamer.dev/datavis/poems/bioluminescence/social-card.png">
     <meta property="og:type" content="website">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:image" content="https://dr.eamer.dev/datavis/poems/bioluminescence/social-card.png">
     <meta name="twitter:title" content="Bioluminescence | Data Poems">
-    <meta name="twitter:description" content="43,060 glowing organisms mapped across the world's oceans, 1872-2025.">
+    <meta name="twitter:description" content="An interactive map of bioluminescent organism observations.">
 
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
 
@@ -36,6 +36,22 @@
         }
 
         canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+        .load-status {
+            position: absolute;
+            top: 64px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: max-content;
+            max-width: calc(100% - 32px);
+            padding: 12px 16px;
+            border: 1px solid #4488ff;
+            border-radius: 6px;
+            background: #010408;
+            font-size: 0.85rem;
+            line-height: 1.5;
+            z-index: 30;
+        }
 
         .filters {
             position: absolute;
@@ -270,11 +286,12 @@
 <body>
     <div id="map-container">
         <canvas id="map"></canvas>
+        <div class="load-status" id="loadStatus" role="status">Loading map and observations...</div>
 
         <div class="help-icon" onclick="document.getElementById('helpModal').classList.toggle('active')">?</div>
         <div class="help-modal" id="helpModal">
-            <div class="count" id="totalCount">43,060 observations</div>
-            <div class="desc">Bioluminescent organism sightings from GBIF and OBIS, 1872-2025. Filter by phylum to isolate taxonomic groups.</div>
+            <div class="count" id="totalCount">Observations not loaded</div>
+            <div class="desc">Bioluminescent organism sightings. Select one phylum or all groups. Dataset provenance and license are unverified; see the README before reusing data.</div>
             <a href="https://lukesteuber.com" target="_blank">lukesteuber.com</a>
             <a href="https://dr.eamer.dev" target="_blank">dr.eamer.dev</a>
         </div>
@@ -322,6 +339,17 @@
         const ctx = canvas.getContext('2d');
         const tooltip = document.getElementById('tooltip');
         let width, height, dpr, projection, pathGenerator, quadtree, hoveredPoint = null;
+
+        function updateTooltip(point) {
+            const title = document.createElement('div');
+            title.className = 'tooltip-title';
+            title.textContent = point.scientificName || 'Unknown';
+            const detail = document.createElement('div');
+            detail.className = 'tooltip-detail';
+            const depth = point.depth != null ? `${point.depth}m` : 'Unknown depth';
+            detail.textContent = `${point.phylum || 'Unknown phylum'} · ${depth} · ${point.year || 'Unknown year'}`;
+            tooltip.replaceChildren(title, detail);
+        }
 
         // Zoom/pan state
         let zoomTransform = { k: 1, x: 0, y: 0 };
@@ -422,11 +450,7 @@
                     ctx.fill();
                     ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
 
-                    const depthStr = hoveredPoint.depth !== null ? `${hoveredPoint.depth}m` : '—';
-                    tooltip.innerHTML = `
-                        <div class="tooltip-title">${hoveredPoint.scientificName || 'Unknown'}</div>
-                        <div class="tooltip-detail">${hoveredPoint.phylum} · ${depthStr} · ${hoveredPoint.year || '—'}</div>
-                    `;
+                    updateTooltip(hoveredPoint);
                     tooltip.classList.add('visible');
                     canvas.style.cursor = 'pointer';
                 } else {
@@ -567,11 +591,7 @@
                             ctx.arc(nearest._px, nearest._py, 3, 0, Math.PI * 2);
                             ctx.fill();
                             ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0;
-                            const depthStr = nearest.depth !== null ? `${nearest.depth}m` : '\u2014';
-                            tooltip.innerHTML = `
-                                <div class="tooltip-title">${nearest.scientificName || 'Unknown'}</div>
-                                <div class="tooltip-detail">${nearest.phylum} \u00b7 ${depthStr} \u00b7 ${nearest.year || '\u2014'}</div>
-                            `;
+                            updateTooltip(nearest);
                             tooltip.classList.add('visible');
                         } else {
                             hoveredPoint = null;
@@ -593,12 +613,23 @@
             }
         }, { passive: true });
 
-        Promise.all([
-            d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'),
-            d3.json('/datavis/data_trove/data/quirky/bioluminescence.json')
-        ]).then(([world, bioData]) => {
+        async function loadData() {
+            if (typeof d3 === 'undefined' || typeof topojson === 'undefined') {
+                throw new Error('Map libraries could not be loaded.');
+            }
+            // Keep the deployed path as the default; local copies can supply ?data=.
+            const dataUrl = new URLSearchParams(window.location.search).get('data')
+                || '/datavis/data_trove/data/quirky/bioluminescence.json';
+            const [world, bioData] = await Promise.all([
+                d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json'),
+                d3.json(dataUrl)
+            ]);
+            if (!Array.isArray(bioData)) {
+                throw new Error('Observation data must be a JSON array.');
+            }
             worldFeatures = topojson.feature(world, world.objects.countries);
-            allData = bioData.filter(d => d.latitude && d.longitude);
+            allData = bioData.filter(d => d && Number.isFinite(d.latitude) && Number.isFinite(d.longitude)
+                && Math.abs(d.latitude) <= 90 && Math.abs(d.longitude) <= 180);
             filteredData = allData;
 
             document.getElementById('totalCount').textContent = `${allData.length.toLocaleString()} observations`;
@@ -637,7 +668,14 @@
             });
 
             window.addEventListener('resize', resize);
-        }).catch(err => console.error('Data load error:', err));
+            document.getElementById('loadStatus').hidden = true;
+        }
+
+        loadData().catch(err => {
+            document.getElementById('totalCount').textContent = 'Observations unavailable';
+            document.getElementById('loadStatus').textContent = 'Unable to load the map or observations. Check the data URL, JSON format, CDN access, and cross-origin permissions. See README.md for setup.';
+            console.error('Data load error:', err);
+        });
     </script>
     <!-- GoatCounter Analytics -->
     <script data-goatcounter="https://stats.dr.eamer.dev/count"
